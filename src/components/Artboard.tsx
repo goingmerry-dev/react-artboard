@@ -2,7 +2,9 @@ import React, {
   ForwardedRef,
   forwardRef,
   useCallback,
+  useEffect,
   useImperativeHandle,
+  useRef,
   useState,
 } from "react";
 
@@ -19,6 +21,7 @@ export interface ArtboardProps
   extends React.CanvasHTMLAttributes<HTMLCanvasElement> {
   tool: ToolHandlers;
   history?: History;
+  backgroundImageSrc?: string;
   onStartStroke?: (point: Point) => void;
   onContinueStroke?: (point: Point) => void;
   onEndStroke?: () => void;
@@ -44,6 +47,7 @@ export const Artboard = forwardRef(function Artboard(
     tool,
     style,
     history,
+    backgroundImageSrc,
     onStartStroke,
     onContinueStroke,
     onEndStroke,
@@ -54,6 +58,44 @@ export const Artboard = forwardRef(function Artboard(
   const [context, setContext] = useState<CanvasRenderingContext2D | null>();
   const [canvas, setCanvas] = useState<HTMLCanvasElement>();
   const [drawing, setDrawing] = useState(false);
+  const backgroundRenderId = useRef(0);
+
+  const applyBackground = useCallback(() => {
+    if (!context || !canvas) {
+      return;
+    }
+    backgroundRenderId.current += 1;
+    const currentRender = backgroundRenderId.current;
+    const paintBase = () => {
+      context.save();
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.restore();
+    };
+    paintBase();
+    if (!backgroundImageSrc) {
+      history?.pushState(canvas);
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (currentRender !== backgroundRenderId.current) {
+        return;
+      }
+      paintBase();
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      history?.pushState(canvas);
+    };
+    img.onerror = () => {
+      if (currentRender !== backgroundRenderId.current) {
+        return;
+      }
+      paintBase();
+      history?.pushState(canvas);
+    };
+    img.src = backgroundImageSrc;
+  }, [backgroundImageSrc, canvas, context, history]);
 
   const startStroke = useCallback(
     (point: Point) => {
@@ -133,17 +175,8 @@ export const Artboard = forwardRef(function Artboard(
   );
 
   const clear = useCallback(() => {
-    if (!context || !canvas) {
-      return;
-    }
-    context.save();
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.restore();
-    if (canvas && history) {
-      history.pushState(canvas);
-    }
-  }, [context, canvas, history]);
+    applyBackground();
+  }, [applyBackground]);
 
   const gotRef = useCallback(
     (canvasRef: HTMLCanvasElement) => {
@@ -158,16 +191,16 @@ export const Artboard = forwardRef(function Artboard(
       if (!ctx) {
         return;
       }
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvasRef.width, canvasRef.height);
-      ctx.fillStyle = "transparent";
       if (history) {
         history.setContext(ctx);
-        history.pushState(canvasRef);
       }
     },
     [history]
   );
+
+  useEffect(() => {
+    applyBackground();
+  }, [applyBackground]);
 
   const mouseEnter = useCallback(
     (event: React.MouseEvent<HTMLCanvasElement, MouseEvent>) => {
