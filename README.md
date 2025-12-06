@@ -54,6 +54,25 @@ export function App() {
 
   return <Artboard tool={brush} style={{ width: 800, height: 600 }} />;
 }
+
+If you want to guide users with a template or photo, pass an image URL via
+`backgroundImageSrc`. The image is rendered onto the canvas, so downloads and
+`getImageAsDataUri()` exports include it automatically. Changing the URL resets
+the canvas to apply the new background.
+
+```jsx
+export function App() {
+  const brush = useBrush({ color: "#663399", strokeWidth: 40 });
+
+  return (
+    <Artboard
+      tool={brush}
+      style={{ width: 800, height: 600 }}
+      backgroundImageSrc="https://example.com/background.png"
+    />
+  );
+}
+```
 ```
 
 You probably want to allow users to change the colors and size of the brush.
@@ -176,6 +195,12 @@ export function App() {
 - **`onEndStroke`**: `() => void`
 
   Callback at the end of a stroke
+
+- **`backgroundImageSrc`**: `string`
+
+  Optional image URL to paint as the artboard background. Downloads and data URIs
+  include the background. When you update this value, the current canvas is
+  cleared so the new background can be applied. Remote images must allow CORS.
 
 ### Paintbrush
 

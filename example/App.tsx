@@ -39,6 +39,7 @@ export function App(): JSX.Element {
   const [colorOpen, setColorOpen] = useState(false);
   const [sizeOpen, setSizeOpen] = useState(false);
   const [artboardRef, setArtboardRef] = useState<ArtboardRef | null>();
+  const [backgroundImageSrc, setBackgroundImageSrc] = useState<string>();
   const brush = useBrush({ color, strokeWidth });
   const marker = useMarker({ color, strokeWidth });
   const watercolor = useWatercolor({ color, strokeWidth });
@@ -156,12 +157,26 @@ export function App(): JSX.Element {
         <button onClick={() => artboardRef?.clear()}>
           <FaTrash title="Clear" />
         </button>
+        <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <span>Background image URL</span>
+          <input
+            type="url"
+            placeholder="https://example.com/background.png"
+            value={backgroundImageSrc ?? ""}
+            onChange={(event) =>
+              setBackgroundImageSrc(
+                event.currentTarget.value ? event.currentTarget.value : undefined
+              )
+            }
+          />
+        </label>
       </div>
       <div id="artboard">
         <Artboard
           tool={tools[currentTool][0]}
           ref={setArtboardRef}
           history={history}
+          backgroundImageSrc={backgroundImageSrc}
           style={{ border: "1px gray solid" }}
         />
       </div>
